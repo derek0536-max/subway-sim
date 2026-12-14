@@ -430,7 +430,7 @@ $('bex').onclick=()=>{const used=userLines.map(u=>u.num);let n=0;for(const e of 
  store.set('ss.user',userLines);saveVis();rebuild();renderList();onVisChange();fillNums();$('bnote').textContent=n?`예시 노선 ${n}개를 넣었습니다.`:'4~8호선이 이미 모두 차 있습니다.'};
 /* ---------- naver ---------- */
 function setMode(m){mode=m;$('nmap').style.display=m==='naver'?'block':'none';$('gmap').style.display=m==='google'?'block':'none';cv.style.pointerEvents=m==='base'?'auto':'none';[['mBase','base'],['mNaver','naver'],['mGoogle','google']].forEach(([id,k])=>$(id).classList.toggle('pri',k===m));fit()}
-function nmsg(t){$('nmsg').textContent=t}
+function nmsg(t){$('nmsg').textContent=t;$('hint').style.display='block';$('hint').textContent=t;clearTimeout(nmsg.t);nmsg.t=setTimeout(()=>{if(!building)$('hint').style.display='none'},6000)}
 function loadScript(src,check){return new Promise((ok,no)=>{if(check())return ok();const s=document.createElement('script');s.src=src;s.async=true;s.onload=()=>{const t=Date.now();(function w(){check()?ok():Date.now()-t>4000?no():setTimeout(w,100)})()};s.onerror=()=>no();document.head.appendChild(s);setTimeout(()=>check()?ok():no(),9000)})}
 const blocked='이 화면에서는 외부 지도 서버 연결이 막혀 있습니다. HTML 파일을 직접 웹 서버에 올린 주소에서 열어 주세요.';
 async function useNaver(fallback){
@@ -438,6 +438,7 @@ async function useNaver(fallback){
  if(!key){if(fallback&&$('gkey').value.trim())return useGoogle();nmsg('네이버 Client ID를 먼저 넣어 주세요.');$('nkey').focus();return}
  nmsg('네이버 지도를 불러오는 중…');
  try{await loadScript('https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='+encodeURIComponent(key),()=>window.naver&&naver.maps&&naver.maps.Map)}catch(e){return naverFail('네이버 지도를 불러오지 못했습니다. '+blocked)}
+ $('nmap').style.display='block';$('gmap').style.display='none';
  if(!nmap){nmap=new naver.maps.Map('nmap',{center:new naver.maps.LatLng(35.1,126.8),zoom:10});
   naver.maps.Event.addListener(nmap,'click',e=>{const[x,y]=P(e.coord.lat(),e.coord.lng());onMapClick(x,y,e.coord.lat(),e.coord.lng())})}
  nmsg('네이버 지도를 쓰는 중입니다.');setMode('naver');
@@ -450,8 +451,10 @@ async function useGoogle(){
  if(!key){nmsg('구글 Maps API 키를 먼저 넣어 주세요.');$('gkey').focus();return}
  nmsg('구글 지도를 불러오는 중…');
  try{await loadScript('https://maps.googleapis.com/maps/api/js?v=weekly&key='+encodeURIComponent(key),()=>window.google&&google.maps&&google.maps.Map)}catch(e){nmsg('구글 지도를 불러오지 못했습니다. '+blocked+' 기본 지도를 씁니다.');setMode('base');return}
+ $('gmap').style.display='block';$('nmap').style.display='none';
  if(!gmap){gmap=new google.maps.Map($('gmap'),{center:{lat:35.1,lng:126.8},zoom:10,disableDefaultUI:true,clickableIcons:false,gestureHandling:'greedy'});
   gov=new google.maps.OverlayView();gov.onAdd=()=>{};gov.draw=()=>{};gov.onRemove=()=>{};gov.setMap(gmap);
+  google.maps.event.addListenerOnce(gmap,'idle',()=>fit());
   gmap.addListener('click',e=>{const lat=e.latLng.lat(),lon=e.latLng.lng();const[x,y]=P(lat,lon);onMapClick(x,y,lat,lon)})}
  nmsg('구글 지도를 쓰는 중입니다.');setMode('google');
 }
